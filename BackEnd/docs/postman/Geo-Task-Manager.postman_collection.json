@@ -1,0 +1,648 @@
+{
+  "info": {
+    "_postman_id": "geo-task-manager-api",
+    "name": "Geo Task Manager",
+    "description": "API collection for Geo Task Manager.\n\n**Start here:**\n1. Import environment `Local.postman_environment.json`\n2. Run `Login (Admin)` in folder `01 — Auth`\n3. Follow folder `09 — E2E Scenario` or test folders in order\n\nSee docs/API_POSTMAN.md for full guide (Persian).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{token}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:8080" },
+    { "key": "token", "value": "" },
+    { "key": "userId", "value": "" },
+    { "key": "projectId", "value": "" },
+    { "key": "taskId", "value": "" },
+    { "key": "adminEmail", "value": "admin@example.com" },
+    { "key": "adminPassword", "value": "admin12345" }
+  ],
+  "item": [
+    {
+      "name": "00 — Health",
+      "item": [
+        {
+          "name": "Health Check",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/health"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('status is ok', () => {",
+                  "    const j = pm.response.json();",
+                  "    pm.expect(j.status).to.eql('ok');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "01 — Auth",
+      "description": "ابتدا Login را اجرا کنید تا token پر شود.",
+      "item": [
+        {
+          "name": "Login (Admin)",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{adminEmail}}\",\n  \"password\": \"{{adminPassword}}\"\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/auth/login"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const j = pm.response.json();",
+                  "pm.test('Login successful', () => {",
+                  "    pm.response.to.have.status(200);",
+                  "    pm.expect(j.success).to.be.true;",
+                  "    pm.expect(j.data.token).to.be.a('string').and.not.empty;",
+                  "});",
+                  "if (j.success && j.data && j.data.token) {",
+                  "    pm.collectionVariables.set('token', j.data.token);",
+                  "    if (pm.environment.name) pm.environment.set('token', j.data.token);",
+                  "    console.log('token saved to variables');",
+                  "}"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "02 — Users",
+      "item": [
+        {
+          "name": "Me (any logged-in user)",
+          "item": [
+            {
+              "name": "Get Me",
+              "request": {
+                "method": "GET",
+                "url": "{{baseUrl}}/api/v1/users/me"
+              },
+              "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["const j=pm.response.json(); pm.test('OK',()=>{pm.response.to.have.status(200);pm.expect(j.success).to.be.true;});"] } }]
+            },
+            {
+              "name": "Update Me",
+              "request": {
+                "method": "PUT",
+                "header": [{ "key": "Content-Type", "value": "application/json" }],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"full_name\": \"Admin Updated\",\n  \"city\": \"Tehran\",\n  \"province\": \"Tehran\",\n  \"longitude\": 51.389,\n  \"latitude\": 35.6892\n}"
+                },
+                "url": "{{baseUrl}}/api/v1/users/me"
+              },
+              "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["const j=pm.response.json(); pm.test('OK',()=>{pm.response.to.have.status(200);pm.expect(j.success).to.be.true;});"] } }]
+            }
+          ]
+        },
+        {
+          "name": "Admin only",
+          "description": "نیاز به نقش ADMIN و token معتبر",
+          "item": [
+            {
+              "name": "List Users",
+              "request": {
+                "method": "GET",
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/users?role=USER&province=Tehran&city=Tehran&page=1&limit=20",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["api", "v1", "users"],
+                  "query": [
+                    { "key": "role", "value": "USER" },
+                    { "key": "province", "value": "Tehran" },
+                    { "key": "city", "value": "Tehran" },
+                    { "key": "page", "value": "1" },
+                    { "key": "limit", "value": "20" }
+                  ]
+                }
+              },
+              "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["const j=pm.response.json(); pm.test('OK',()=>{pm.response.to.have.status(200);pm.expect(j.success).to.be.true;});"] } }]
+            },
+            {
+              "name": "Create User",
+              "request": {
+                "method": "POST",
+                "header": [{ "key": "Content-Type", "value": "application/json" }],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"full_name\": \"Ali User\",\n  \"email\": \"ali@example.com\",\n  \"password\": \"password123\",\n  \"role\": \"USER\",\n  \"province\": \"Tehran\",\n  \"city\": \"Tehran\",\n  \"longitude\": 51.389,\n  \"latitude\": 35.6892\n}"
+                },
+                "url": "{{baseUrl}}/api/v1/users"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const j = pm.response.json();",
+                      "pm.test('User created', () => {",
+                      "    pm.response.to.have.status(201);",
+                      "    pm.expect(j.success).to.be.true;",
+                      "    pm.expect(j.data.id).to.be.a('string');",
+                      "});",
+                      "if (j.success && j.data && j.data.id) {",
+                      "    pm.collectionVariables.set('userId', j.data.id);",
+                      "    if (pm.environment.name) pm.environment.set('userId', j.data.id);",
+                      "}"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Get User by ID",
+              "request": {
+                "method": "GET",
+                "url": "{{baseUrl}}/api/v1/users/{{userId}}"
+              },
+              "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["const j=pm.response.json(); pm.test('OK',()=>{pm.response.to.have.status(200);pm.expect(j.success).to.be.true;});"] } }]
+            },
+            {
+              "name": "Update User",
+              "request": {
+                "method": "PUT",
+                "header": [{ "key": "Content-Type", "value": "application/json" }],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"full_name\": \"Ali Updated\",\n  \"password\": \"newpassword123\"\n}"
+                },
+                "url": "{{baseUrl}}/api/v1/users/{{userId}}"
+              },
+              "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["const j=pm.response.json(); pm.test('OK',()=>{pm.response.to.have.status(200);pm.expect(j.success).to.be.true;});"] } }]
+            },
+            {
+              "name": "Delete User",
+              "request": {
+                "method": "DELETE",
+                "url": "{{baseUrl}}/api/v1/users/{{userId}}"
+              },
+              "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('No content', () => pm.response.to.have.status(204));"] } }]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "03 — Projects",
+      "item": [
+        {
+          "name": "List Projects",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/projects?page=1&limit=20",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "projects"],
+              "query": [
+                { "key": "page", "value": "1" },
+                { "key": "limit", "value": "20" }
+              ]
+            }
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["const j=pm.response.json(); pm.test('OK',()=>{pm.response.to.have.status(200);pm.expect(j.success).to.be.true;});"] } }]
+        },
+        {
+          "name": "Get Project by ID",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/v1/projects/{{projectId}}"
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["const j=pm.response.json(); pm.test('OK',()=>{pm.response.to.have.status(200);pm.expect(j.success).to.be.true;});"] } }]
+        },
+        {
+          "name": "Admin only",
+          "item": [
+            {
+              "name": "Create Project",
+              "request": {
+                "method": "POST",
+                "header": [{ "key": "Content-Type", "value": "application/json" }],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"title\": \"Geo Platform\",\n  \"description\": \"Main product backlog\"\n}"
+                },
+                "url": "{{baseUrl}}/api/v1/projects"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const j = pm.response.json();",
+                      "pm.test('Project created', () => {",
+                      "    pm.response.to.have.status(201);",
+                      "    pm.expect(j.success).to.be.true;",
+                      "});",
+                      "if (j.success && j.data && j.data.id) {",
+                      "    pm.collectionVariables.set('projectId', j.data.id);",
+                      "    if (pm.environment.name) pm.environment.set('projectId', j.data.id);",
+                      "}"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Update Project",
+              "request": {
+                "method": "PUT",
+                "header": [{ "key": "Content-Type", "value": "application/json" }],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"title\": \"Geo Platform v2\",\n  \"description\": \"Updated description\"\n}"
+                },
+                "url": "{{baseUrl}}/api/v1/projects/{{projectId}}"
+              },
+              "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["const j=pm.response.json(); pm.test('OK',()=>{pm.response.to.have.status(200);pm.expect(j.success).to.be.true;});"] } }]
+            },
+            {
+              "name": "Add Project Member",
+              "request": {
+                "method": "POST",
+                "header": [{ "key": "Content-Type", "value": "application/json" }],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"user_id\": \"{{userId}}\"\n}"
+                },
+                "url": "{{baseUrl}}/api/v1/projects/{{projectId}}/members"
+              },
+              "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('OK', () => pm.response.to.be.success);"] } }]
+            },
+            {
+              "name": "Remove Project Member",
+              "request": {
+                "method": "DELETE",
+                "url": "{{baseUrl}}/api/v1/projects/{{projectId}}/members/{{userId}}"
+              },
+              "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('No content', () => pm.response.to.have.status(204));"] } }]
+            },
+            {
+              "name": "Delete Project",
+              "request": {
+                "method": "DELETE",
+                "url": "{{baseUrl}}/api/v1/projects/{{projectId}}"
+              },
+              "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('No content', () => pm.response.to.have.status(204));"] } }]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "04 — Tasks",
+      "item": [
+        {
+          "name": "List Tasks",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/tasks?project_id={{projectId}}&status=TODO&priority=HIGH&sort_by=created_at&sort_order=desc&page=1&limit=20",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "tasks"],
+              "query": [
+                { "key": "project_id", "value": "{{projectId}}" },
+                { "key": "status", "value": "TODO" },
+                { "key": "priority", "value": "HIGH" },
+                { "key": "sort_by", "value": "created_at" },
+                { "key": "sort_order", "value": "desc" },
+                { "key": "page", "value": "1" },
+                { "key": "limit", "value": "20" }
+              ]
+            }
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["const j=pm.response.json(); pm.test('OK',()=>{pm.response.to.have.status(200);pm.expect(j.success).to.be.true;});"] } }]
+        },
+        {
+          "name": "Get Task by ID",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/v1/tasks/{{taskId}}"
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["const j=pm.response.json(); pm.test('OK',()=>{pm.response.to.have.status(200);pm.expect(j.success).to.be.true;});"] } }]
+        },
+        {
+          "name": "Update Task Status → IN_PROGRESS",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"status\": \"IN_PROGRESS\"\n}" },
+            "url": "{{baseUrl}}/api/v1/tasks/{{taskId}}/status"
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["const j=pm.response.json(); pm.test('OK',()=>{pm.response.to.have.status(200);pm.expect(j.success).to.be.true;});"] } }]
+        },
+        {
+          "name": "Update Task Status → DONE",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"status\": \"DONE\"\n}" },
+            "url": "{{baseUrl}}/api/v1/tasks/{{taskId}}/status"
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["const j=pm.response.json(); pm.test('OK',()=>{pm.response.to.have.status(200);pm.expect(j.success).to.be.true;});"] } }]
+        },
+        {
+          "name": "Admin only",
+          "item": [
+            {
+              "name": "Create Task",
+              "request": {
+                "method": "POST",
+                "header": [{ "key": "Content-Type", "value": "application/json" }],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"title\": \"Setup Mongo indexes\",\n  \"description\": \"Ensure all compound indexes exist\",\n  \"project_id\": \"{{projectId}}\",\n  \"assigned_to\": \"{{userId}}\",\n  \"priority\": \"HIGH\",\n  \"due_date\": \"2026-06-01T12:00:00Z\"\n}"
+                },
+                "url": "{{baseUrl}}/api/v1/tasks"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const j = pm.response.json();",
+                      "pm.test('Task created', () => {",
+                      "    pm.response.to.have.status(201);",
+                      "    pm.expect(j.success).to.be.true;",
+                      "});",
+                      "if (j.success && j.data && j.data.id) {",
+                      "    pm.collectionVariables.set('taskId', j.data.id);",
+                      "    if (pm.environment.name) pm.environment.set('taskId', j.data.id);",
+                      "}"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Update Task",
+              "request": {
+                "method": "PUT",
+                "header": [{ "key": "Content-Type", "value": "application/json" }],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"title\": \"Setup Mongo indexes (done)\",\n  \"priority\": \"MEDIUM\",\n  \"assigned_to\": \"{{userId}}\"\n}"
+                },
+                "url": "{{baseUrl}}/api/v1/tasks/{{taskId}}"
+              },
+              "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["const j=pm.response.json(); pm.test('OK',()=>{pm.response.to.have.status(200);pm.expect(j.success).to.be.true;});"] } }]
+            },
+            {
+              "name": "Delete Task",
+              "request": {
+                "method": "DELETE",
+                "url": "{{baseUrl}}/api/v1/tasks/{{taskId}}"
+              },
+              "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('No content', () => pm.response.to.have.status(204));"] } }]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "05 — Search",
+      "item": [
+        {
+          "name": "Search Tasks",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/search/tasks?status=DONE&priority=HIGH&city=tehran&province=tehran&project_id={{projectId}}&page=1&limit=20",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "search", "tasks"],
+              "query": [
+                { "key": "status", "value": "DONE" },
+                { "key": "priority", "value": "HIGH" },
+                { "key": "city", "value": "tehran" },
+                { "key": "province", "value": "tehran" },
+                { "key": "project_id", "value": "{{projectId}}" },
+                { "key": "page", "value": "1" },
+                { "key": "limit", "value": "20" }
+              ]
+            }
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["const j=pm.response.json(); pm.test('OK',()=>{pm.response.to.have.status(200);pm.expect(j.success).to.be.true;});"] } }]
+        }
+      ]
+    },
+    {
+      "name": "06 — Analytics (Admin)",
+      "item": [
+        {
+          "name": "Geo Analytics — All",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/v1/analytics/geo"
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["const j=pm.response.json(); pm.test('OK',()=>{pm.response.to.have.status(200);pm.expect(j.success).to.be.true;});"] } }]
+        },
+        {
+          "name": "Geo Analytics — Filter Tehran",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/analytics/geo?province=Tehran&city=Tehran",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "analytics", "geo"],
+              "query": [
+                { "key": "province", "value": "Tehran" },
+                { "key": "city", "value": "Tehran" }
+              ]
+            }
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["const j=pm.response.json(); pm.test('OK',()=>{pm.response.to.have.status(200);pm.expect(j.success).to.be.true;});"] } }]
+        }
+      ]
+    },
+    {
+      "name": "07 — Dashboard (Admin)",
+      "item": [
+        {
+          "name": "Admin Dashboard",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/v1/analytics/dashboard"
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["const j=pm.response.json(); pm.test('OK',()=>{pm.response.to.have.status(200);pm.expect(j.success).to.be.true;});"] } }]
+        }
+      ]
+    },
+    {
+      "name": "09 — E2E Scenario",
+      "description": "همان سناریوی بخش ۹ در API_CURL.md — به ترتیب از بالا به پایین Run کنید (Collection Runner پیشنهاد می‌شود).",
+      "item": [
+        {
+          "name": "1 Login",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{adminEmail}}\",\n  \"password\": \"{{adminPassword}}\"\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/auth/login"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const j = pm.response.json();",
+                  "if (j.data && j.data.token) {",
+                  "    pm.collectionVariables.set('token', j.data.token);",
+                  "    if (pm.environment.name) pm.environment.set('token', j.data.token);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "2 Create User",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"full_name\": \"Ali User\",\n  \"email\": \"ali-e2e@example.com\",\n  \"password\": \"password123\",\n  \"role\": \"USER\",\n  \"province\": \"Tehran\",\n  \"city\": \"Tehran\",\n  \"longitude\": 51.389,\n  \"latitude\": 35.6892\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/users"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const j = pm.response.json();",
+                  "if (j.data && j.data.id) {",
+                  "    pm.collectionVariables.set('userId', j.data.id);",
+                  "    if (pm.environment.name) pm.environment.set('userId', j.data.id);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "3 Create Project",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Sprint 1\",\n  \"description\": \"First sprint\"\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/projects"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const j = pm.response.json();",
+                  "if (j.data && j.data.id) {",
+                  "    pm.collectionVariables.set('projectId', j.data.id);",
+                  "    if (pm.environment.name) pm.environment.set('projectId', j.data.id);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "4 Add Member",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"user_id\": \"{{userId}}\"\n}" },
+            "url": "{{baseUrl}}/api/v1/projects/{{projectId}}/members"
+          }
+        },
+        {
+          "name": "5 Create Task",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"First task\",\n  \"description\": \"Demo\",\n  \"project_id\": \"{{projectId}}\",\n  \"assigned_to\": \"{{userId}}\",\n  \"priority\": \"HIGH\"\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/tasks"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const j = pm.response.json();",
+                  "if (j.data && j.data.id) {",
+                  "    pm.collectionVariables.set('taskId', j.data.id);",
+                  "    if (pm.environment.name) pm.environment.set('taskId', j.data.id);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "6 Update Status IN_PROGRESS",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"status\": \"IN_PROGRESS\"\n}" },
+            "url": "{{baseUrl}}/api/v1/tasks/{{taskId}}/status"
+          }
+        },
+        {
+          "name": "7 Geo Analytics",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/v1/analytics/geo"
+          }
+        },
+        {
+          "name": "8 Admin Dashboard",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/v1/analytics/dashboard"
+          }
+        }
+      ]
+    }
+  ]
+}
